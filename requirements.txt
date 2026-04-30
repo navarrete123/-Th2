@@ -1,0 +1,48 @@
+# Mini Mythos — dependencias
+# Probado con Python 3.10+, CUDA 12.1, RTX 5060
+
+# Core
+torch==2.3.0
+torchvision==0.18.0
+torchaudio==2.3.0
+
+# HuggingFace ecosystem
+transformers==4.41.2
+datasets==2.19.2
+accelerate==0.30.1
+tokenizers==0.19.1
+huggingface-hub==0.23.2
+safetensors==0.4.3
+
+# Fine-tuning
+peft==0.11.1
+trl==0.9.4
+
+# Quantización 4-bit (QLoRA)
+bitsandbytes==0.43.1
+
+# Flash Attention 2 (reduce VRAM ~20%)
+# Requiere CUDA 11.8+ y compilación
+flash-attn==2.5.9
+
+# Evaluación
+evaluate==0.4.2
+rouge-score==0.1.2
+sacrebleu==2.4.2
+
+# Monitoreo y logging
+wandb==0.17.1
+tensorboard==2.17.0
+
+# Utilidades
+numpy==1.26.4
+scipy==1.13.1
+scikit-learn==1.4.2
+tqdm==4.66.4
+pyyaml==6.0.1
+rich==13.7.1
+
+# Servidor de inferencia
+fastapi==0.111.0
+uvicorn==0.30.1
+gradio==4.36.1

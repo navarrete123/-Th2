@@ -1,0 +1,109 @@
+# Mini Mythos — Configuración completa
+# Optimizado para RTX 5060 (8 GB VRAM)
+
+model:
+  base_model: "mistralai/Mistral-7B-Instruct-v0.3"
+  # Alternativa con más capacidad si tenés 16GB: "meta-llama/Meta-Llama-3.1-8B-Instruct"
+  trust_remote_code: false
+  use_flash_attention: true   # requiere flash-attn instalado
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_quant_type: "nf4"          # NormalFloat4: mejor para distribuciones gaussianas
+  bnb_4bit_compute_dtype: "bfloat16"  # cómputo en bf16, almacenamiento en 4-bit
+  bnb_4bit_use_double_quant: true     # doble cuantización: ahorra ~0.4 GB adicional
+
+lora:
+  r: 32                    # rank: mayor = más capacidad, más VRAM
+  lora_alpha: 64           # escala = alpha / r, estándar = 2x el rank
+  lora_dropout: 0.05
+  target_modules:
+    - q_proj               # query de atención
+    - k_proj               # key de atención
+    - v_proj               # value de atención
+    - o_proj               # output de atención
+    - gate_proj            # gate del MLP (SwiGLU)
+    - up_proj              # up projection del MLP
+    - down_proj            # down projection del MLP
+  bias: "none"
+  task_type: "CAUSAL_LM"
+
+training:
+  output_dir: "./outputs/mini_mythos"
+  num_train_epochs: 3
+  per_device_train_batch_size: 1     # máximo seguro para 8 GB VRAM
+  gradient_accumulation_steps: 16   # batch efectivo = 16
+  optim: "paged_adamw_32bit"        # paged = menos VRAM en optimizer states
+  save_steps: 200
+  logging_steps: 10
+  eval_steps: 200
+  evaluation_strategy: "steps"
+  save_total_limit: 3               # mantiene solo los 3 mejores checkpoints
+  load_best_model_at_end: true
+  learning_rate: 2.0e-4
+  weight_decay: 0.001
+  max_grad_norm: 0.3
+  warmup_ratio: 0.03
+  lr_scheduler_type: "cosine"
+  fp16: false
+  bf16: true                        # RTX 5060 soporta bf16
+  group_by_length: true             # agrupa secuencias similares → más eficiente
+  max_seq_length: 4096
+  gradient_checkpointing: true      # intercambia velocidad por memoria (-20% vel, -30% VRAM)
+  report_to: "wandb"                # logging a wandb
+  run_name: "mini-mythos-v1"
+  dataloader_num_workers: 4
+  remove_unused_columns: false
+
+dataset:
+  processed_path: "./data/mini_mythos_dataset"
+  val_split: 0.02                   # 2% para validación
+  max_seq_length: 4096
+  sources:
+    - name: "teknium/OpenHermes-2.5"
+      split: "train"
+      max_samples: 50000
+      weight: 0.40
+      format: "conversations"
+
+    - name: "HuggingFaceH4/ultrachat_200k"
+      split: "train_sft"
+      max_samples: 28000
+      weight: 0.25
+      format: "ultrachat"
+
+    - name: "jondurbin/airoboros-3.2"
+      split: "train"
+      max_samples: 22000
+      weight: 0.20
+      format: "conversations"
+
+    - name: "m-a-p/CodeFeedback-Filtered-Instruction"
+      split: "train"
+      max_samples: 10000
+      weight: 0.10
+      format: "code_feedback"
+
+    # Dataset de ciberseguridad (generado localmente con generate_security_data.py)
+    - name: "local:./data/security_dataset"
+      split: "train"
+      max_samples: 6000
+      weight: 0.05
+      format: "conversations"
+
+inference:
+  max_new_tokens: 1024
+  temperature: 0.7
+  top_p: 0.9
+  top_k: 50
+  repetition_penalty: 1.1
+  do_sample: true
+  merged_model_path: "./outputs/mini_mythos_merged"
+
+evaluation:
+  benchmarks:
+    - "mmlu"
+    - "gsm8k"
+    - "hellaswag"
+  output_dir: "./outputs/eval_results"
+  batch_size: 8
